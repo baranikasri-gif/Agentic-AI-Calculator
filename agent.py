@@ -1,7 +1,5 @@
 
-from langchain.tools import tool
-from langchain.agents import create_agent
-from langchain_ollama import ChatOllama
+import re
 
 from operations import (
     add_numbers,
@@ -17,138 +15,103 @@ from operations import (
     all_operations
 )
 
-# ---------------- AI MODEL ----------------
 
-llm = ChatOllama(
-    model="qwen2.5:7b",
-    temperature=0
-)
+def extract_numbers(text):
+    pattern = r"(?<![a-zA-Z])[-+]?\d*\.?\d+"
+    return [float(x) for x in re.findall(pattern, text)]
 
 
-# ---------------- CALCULATOR TOOLS ----------------
+def format_number(value):
+    if isinstance(value, float):
+        return f"{value:.10g}"
+    return str(value)
 
-@tool
-def addition(a: float, b: float):
-    """Add two numbers."""
-    return add_numbers(a, b)
-
-
-@tool
-def subtraction(a: float, b: float):
-    """Subtract the second number from the first."""
-    return subtract_numbers(a, b)
-
-
-@tool
-def multiplication(a: float, b: float):
-    """Multiply two numbers."""
-    return multiply_numbers(a, b)
-
-
-@tool
-def division(a: float, b: float):
-    """Divide the first number by the second."""
-    return divide_numbers(a, b)
-
-
-@tool
-def modulus_tool(a: float, b: float):
-    """Find the remainder after division."""
-    return modulus(a, b)
-
-
-@tool
-def exponentiation(a: float, b: float):
-    """Calculate the first number raised to the second number."""
-    return power(a, b)
-
-
-@tool
-def floor_division_tool(a: float, b: float):
-    """Perform floor division."""
-    return floor_division(a, b)
-
-
-@tool
-def square_root_tool(a: float):
-    """Calculate the square root of a number."""
-    return square_root(a)
-
-
-@tool
-def percentage_tool(a: float, b: float):
-    """Calculate a percent of a number. First argument is percentage, second is number."""
-    return percentage(a, b)
-
-
-@tool
-def absolute_value_tool(a: float):
-    """Find the absolute value of a number."""
-    return absolute_value(a)
-
-
-# ---------------- ALL OPERATIONS TOOL ----------------
-
-@tool
-def calculate_all_operations(a: float, b: float):
-    """
-    Calculate all supported arithmetic operations for two numbers.
-    Use this tool whenever the user asks for all operations.
-    """
-    return all_operations(a, b)
-
-
-# ---------------- REGISTER TOOLS ----------------
-
-tools = [
-    addition,
-    subtraction,
-    multiplication,
-    division,
-    modulus_tool,
-    exponentiation,
-    floor_division_tool,
-    square_root_tool,
-    percentage_tool,
-    absolute_value_tool,
-    calculate_all_operations
-]
-
-
-# ---------------- CREATE AGENT ----------------
-
-agent = create_agent(
-    model=llm,
-    tools=tools,
-    system_prompt=(
-        "You are ZenixAI, an intelligent mathematical calculator. "
-        "Use calculator tools for all calculations. "
-        "Never guess mathematical answers. "
-
-        "When the user asks for all operations on two numbers, "
-        "call calculate_all_operations exactly once. "
-
-        "Display all returned operations and results in a clear table. "
-
-        "For individual calculations, select the appropriate tool. "
-
-        "For percentage questions, use percentage_tool. "
-        "For square roots, use square_root_tool. "
-        "For powers, use exponentiation. "
-
-        "Always explain the result clearly."
-    )
-)
-
-
-# ---------------- FUNCTION FOR STREAMLIT ----------------
 
 def ask_calculator(user_input: str):
 
-    result = agent.invoke({
-        "messages": [
-            {"role": "user", "content": user_input}
-        ]
-    })
+    text = user_input.lower().strip()
+    numbers = extract_numbers(text)
 
-    return result["messages"][-1].content
+    if not numbers:
+        return "Please enter a calculation with numbers."
+
+    # ALL OPERATIONS
+    if "all operation" in text or "all operations" in text:
+        if len(numbers) < 2:
+            return "Please provide two numbers."
+
+        results = all_operations(numbers[0], numbers[1])
+
+        response = "### All Arithmetic Operations\n\n"
+        response += "| Operation | Result |\n|---|---|\n"
+
+        for operation, result in results.items():
+            response += (
+                f"| {operation} | {format_number(result)} |\n"
+            )
+
+        return response
+
+    # SQUARE ROOT
+    if "square root" in text or "sqrt" in text:
+        result = square_root(numbers[0])
+        return f"Square root of {format_number(numbers[0])} = {format_number(result)}"
+
+    # PERCENTAGE
+    if "%" in text or "percent" in text or "percentage" in text:
+        if len(numbers) < 2:
+            return "Please provide the percentage and the base number."
+
+        result = percentage(numbers[0], numbers[1])
+        return (
+            f"{format_number(numbers[0])}% of "
+            f"{format_number(numbers[1])} = {format_number(result)}"
+        )
+
+    # ABSOLUTE VALUE
+    if "absolute" in text:
+        result = absolute_value(numbers[0])
+        return f"Absolute value = {format_number(result)}"
+
+    # TWO-NUMBER OPERATIONS
+    if len(numbers) < 2:
+        return "Please provide two numbers for this operation."
+
+    a, b = numbers[0], numbers[1]
+
+    if "floor" in text:
+        result = floor_division(a, b)
+        operation = "Floor division"
+
+    elif "modulus" in text or "remainder" in text or "mod" in text:
+        result = modulus(a, b)
+        operation = "Modulus"
+
+    elif "power" in text or "raised to" in text or "exponent" in text:
+        result = power(a, b)
+        operation = "Exponentiation"
+
+    elif "multiply" in text or "multiplication" in text or "times" in text:
+        result = multiply_numbers(a, b)
+        operation = "Multiplication"
+
+    elif "divide" in text or "division" in text or "divided by" in text:
+        result = divide_numbers(a, b)
+        operation = "Division"
+
+    elif "subtract" in text or "minus" in text:
+        result = subtract_numbers(a, b)
+        operation = "Subtraction"
+
+    elif "add" in text or "plus" in text or "sum" in text:
+        result = add_numbers(a, b)
+        operation = "Addition"
+
+    else:
+        return (
+            "I couldn't identify the operation. "
+            "Try addition, subtraction, multiplication, division, "
+            "modulus, power, square root or percentage."
+        )
+
+    return f"{operation}: {format_number(a)} and {format_number(b)} = {format_number(result)}"
