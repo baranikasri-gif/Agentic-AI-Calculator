@@ -36,7 +36,7 @@ def ask_calculator(user_input: str):
         return "Please enter a calculation with numbers."
 
     # ALL OPERATIONS
-    if "all operation" in text or "all operations" in text:
+    if "all operation" in text:
         if len(numbers) < 2:
             return "Please provide two numbers."
 
@@ -55,14 +55,18 @@ def ask_calculator(user_input: str):
     # SQUARE ROOT
     if "square root" in text or "sqrt" in text:
         result = square_root(numbers[0])
-        return f"Square root of {format_number(numbers[0])} = {format_number(result)}"
+        return (
+            f"Square root of {format_number(numbers[0])} "
+            f"= {format_number(result)}"
+        )
 
     # PERCENTAGE
-    if "%" in text or "percent" in text or "percentage" in text:
+    if "percent" in text or "percentage" in text or "%" in text:
         if len(numbers) < 2:
             return "Please provide the percentage and the base number."
 
         result = percentage(numbers[0], numbers[1])
+
         return (
             f"{format_number(numbers[0])}% of "
             f"{format_number(numbers[1])} = {format_number(result)}"
@@ -79,31 +83,62 @@ def ask_calculator(user_input: str):
 
     a, b = numbers[0], numbers[1]
 
-    if "floor" in text:
+    # FLOOR DIVISION
+    if "floor" in text or "//" in text:
         result = floor_division(a, b)
         operation = "Floor division"
 
+    # MODULUS
     elif "modulus" in text or "remainder" in text or "mod" in text:
         result = modulus(a, b)
         operation = "Modulus"
 
-    elif "power" in text or "raised to" in text or "exponent" in text:
+    # EXPONENTIATION
+    elif (
+        "power" in text
+        or "raised to" in text
+        or "exponent" in text
+        or "**" in text
+    ):
         result = power(a, b)
         operation = "Exponentiation"
 
-    elif "multiply" in text or "multiplication" in text or "times" in text:
+    # MULTIPLICATION
+    elif (
+        "multiply" in text
+        or "multiplication" in text
+        or "times" in text
+        or "*" in text
+    ):
         result = multiply_numbers(a, b)
         operation = "Multiplication"
 
-    elif "divide" in text or "division" in text or "divided by" in text:
+    # DIVISION
+    elif (
+        "divide" in text
+        or "division" in text
+        or "divided by" in text
+        or "/" in text
+    ):
         result = divide_numbers(a, b)
         operation = "Division"
 
-    elif "subtract" in text or "minus" in text:
+    # SUBTRACTION
+    elif (
+        "subtract" in text
+        or "minus" in text
+        or re.search(r"\d\s-\s*\d", text)
+    ):
         result = subtract_numbers(a, b)
         operation = "Subtraction"
 
-    elif "add" in text or "plus" in text or "sum" in text:
+    # ADDITION
+    elif (
+        "add" in text
+        or "plus" in text
+        or "sum" in text
+        or "+" in text
+    ):
         result = add_numbers(a, b)
         operation = "Addition"
 
@@ -114,4 +149,7 @@ def ask_calculator(user_input: str):
             "modulus, power, square root or percentage."
         )
 
-    return f"{operation}: {format_number(a)} and {format_number(b)} = {format_number(result)}"
+    return (
+        f"{operation}: {format_number(a)} and "
+        f"{format_number(b)} = {format_number(result)}"
+    )
